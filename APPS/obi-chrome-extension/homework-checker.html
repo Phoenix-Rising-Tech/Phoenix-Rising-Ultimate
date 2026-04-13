@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>OBI Homework Checker — Natural English Training</title>
+<style>
+  :root {
+    --void: #0f0f1a;
+    --void-light: #1a1a2e;
+    --soul-purple: #a855f7;
+    --soul-purple-dim: #7c3aed;
+    --imperial-gold: #f59e0b;
+    --success-green: #22c55e;
+    --error-red: #ef4444;
+    --text-primary: #f0f0f0;
+    --text-secondary: #a0a0b0;
+    --glass-bg: rgba(168, 85, 247, 0.08);
+    --glass-border: rgba(168, 85, 247, 0.2);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--void);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 24px;
+    padding-top: 16px;
+  }
+  .header h1 {
+    font-family: 'Orbitron', 'Inter', sans-serif;
+    font-size: 1.5rem;
+    color: var(--imperial-gold);
+    margin-bottom: 4px;
+    letter-spacing: 1px;
+  }
+  .header p {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+  }
+  .card {
+    background: var(--void-light);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 24px;
+    width: 100%;
+    max-width: 480px;
+    margin-bottom: 16px;
+  }
+  .upload-zone {
+    border: 2px dashed var(--glass-border);
+    border-radius: 12px;
+    padding: 32px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--soul-purple);
+    background: var(--glass-bg);
+  }
+  .upload-zone .icon { font-size: 2.5rem; margin-bottom: 8px; }
+  .upload-zone .label {
+    color: var(--soul-purple);
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 4px;
+  }
+  .upload-zone .hint {
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+  }
+  #fileInput { display: none; }
+  .preview-container {
+    display: none;
+    margin-top: 16px;
+    text-align: center;
+  }
+  .preview-container img {
+    max-width: 100%;
+    max-height: 300px;
+    border-radius: 8px;
+    border: 1px solid var(--glass-border);
+  }
+  .preview-container .file-name {
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    margin-top: 8px;
+  }
+  .subject-select {
+    margin-top: 16px;
+  }
+  .subject-select label {
+    display: block;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    margin-bottom: 8px;
+  }
+  .subject-select select {
+    width: 100%;
+    padding: 12px;
+    background: var(--void);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-size: 1rem;
+    appearance: none;
+    cursor: pointer;
+  }
+  .subject-select select:focus {
+    outline: none;
+    border-color: var(--soul-purple);
+  }
+  .context-input {
+    margin-top: 12px;
+  }
+  .context-input textarea {
+    width: 100%;
+    padding: 12px;
+    background: var(--void);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    resize: vertical;
+    min-height: 60px;
+    font-family: inherit;
+  }
+  .context-input textarea::placeholder { color: var(--text-secondary); }
+  .context-input textarea:focus {
+    outline: none;
+    border-color: var(--soul-purple);
+  }
+  .btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 16px;
+    letter-spacing: 0.5px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--soul-purple), var(--soul-purple-dim));
+    color: white;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(168, 85, 247, 0.4); }
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--glass-border);
+    color: var(--text-secondary);
+    margin-top: 8px;
+  }
+  .result-card {
+    display: none;
+  }
+  .result-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .result-header .badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .badge-great { background: rgba(34, 197, 94, 0.15); color: var(--success-green); }
+  .badge-good { background: rgba(245, 158, 11, 0.15); color: var(--imperial-gold); }
+  .badge-try { background: rgba(168, 85, 247, 0.15); color: var(--soul-purple); }
+  .feedback-section {
+    background: var(--void);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .feedback-section h3 {
+    font-size: 0.9rem;
+    color: var(--imperial-gold);
+    margin-bottom: 8px;
+  }
+  .feedback-section p, .feedback-section ul {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--text-primary);
+  }
+  .feedback-section ul { padding-left: 20px; }
+  .feedback-section li { margin-bottom: 4px; }
+  .encouragement {
+    text-align: center;
+    padding: 12px;
+    color: var(--imperial-gold);
+    font-style: italic;
+    font-size: 0.9rem;
+  }
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 32px;
+  }
+  .loading .spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--glass-border);
+    border-top: 3px solid var(--soul-purple);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading p { color: var(--text-secondary); font-size: 0.9rem; }
+  .api-setup {
+    display: none;
+    margin-top: 16px;
+  }
+  .api-setup input {
+    width: 100%;
+    padding: 12px;
+    background: var(--void);
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    font-family: monospace;
+  }
+  .api-setup input:focus {
+    outline: none;
+    border-color: var(--soul-purple);
+  }
+  .api-setup .note {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    margin-top: 6px;
+  }
+  .error-msg {
+    display: none;
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    border-radius: 8px;
+    padding: 12px;
+    color: var(--error-red);
+    font-size: 0.85rem;
+    margin-top: 12px;
+  }
+  .footer {
+    text-align: center;
+    padding: 16px;
+    color: var(--text-secondary);
+    font-size: 0.7rem;
+  }
+  @media (prefers-color-scheme: light) {
+    /* Keep dark — this is a branded app */
+  }
+  /* ── Camera & Mode Toggle ── */
+  .mode-toggle {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .mode-btn {
+    flex: 1;
+    padding: 9px 6px;
+    border: 1px solid var(--glass-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 500;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .mode-btn:hover { border-color: var(--soul-purple); color: var(--soul-purple); }
+  .mode-btn.active {
+    border-color: var(--soul-purple);
+    background: rgba(168, 85, 247, 0.12);
+    color: var(--soul-purple);
+  }
+  .camera-section {
+    display: none;
+    margin-bottom: 12px;
+  }
+  .camera-video-wrap {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #000;
+    border: 1px solid var(--glass-border);
+  }
+  .camera-section video {
+    width: 100%;
+    display: block;
+    max-height: 240px;
+    object-fit: cover;
+  }
+  #captureCanvas { display: none; }
+  .camera-controls {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .btn-cam {
+    flex: 1;
+    padding: 11px 8px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .btn-cam-capture {
+    background: linear-gradient(135deg, var(--soul-purple), var(--soul-purple-dim));
+    color: #fff;
+  }
+  .btn-cam-capture:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(168,85,247,0.4); }
+  .btn-cam-stop {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: #ef4444;
+  }
+  .ocr-status {
+    display: none;
+    margin-top: 8px;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    text-align: center;
+  }
+  .ocr-text-preview {
+    display: none;
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: var(--void);
+    border: 1px dashed var(--glass-border);
+    border-radius: 8px;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    max-height: 80px;
+    overflow-y: auto;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="header">
+  <h1>📸 HOMEWORK CHECKER</h1>
+  <p>Take a photo — get instant feedback</p>
+</div>
+
+<!-- API Key Setup -->
+<div class="card" id="setupCard">
+
+  <!-- Mode toggle: Upload vs Camera -->
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="modeUploadBtn" onclick="setMode('upload')">📁 Upload Photo</button>
+    <button class="mode-btn" id="modeCameraBtn" onclick="setMode('camera')">📷 Use Camera</button>
+  </div>
+
+  <!-- Upload mode -->
+  <div id="uploadSection">
+    <div class="upload-zone" onclick="document.getElementById('fileInput').click()" id="uploadZone">
+      <div class="icon">📷</div>
+      <div class="label">Tap to take a photo of your homework</div>
+      <div class="hint">or choose an image from your gallery</div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*">
+  </div>
+
+  <!-- Camera capture mode -->
+  <div class="camera-section" id="cameraSection">
+    <div class="camera-video-wrap">
+      <video id="cameraVideo" autoplay playsinline muted></video>
+    </div>
+    <canvas id="captureCanvas"></canvas>
+    <div class="camera-controls">
+      <button class="btn-cam btn-cam-capture" id="captureBtn" onclick="capturePhoto()">📸 Capture</button>
+      <button class="btn-cam btn-cam-stop" id="stopCameraBtn" onclick="stopCamera()">✕ Stop</button>
+    </div>
+    <div class="ocr-status" id="ocrStatus">🔍 Extracting text...</div>
+  </div>
+
+  <!-- Preview (shared) -->
+  <div class="preview-container" id="previewContainer">
+    <img id="previewImage" alt="Homework preview">
+    <div class="file-name" id="fileName"></div>
+    <div class="ocr-text-preview" id="ocrTextPreview"></div>
+  </div>
+
+  <div class="subject-select">
+    <label>What subject is this?</label>
+    <select id="subjectSelect">
+      <option value="english">English (Writing / Grammar)</option>
+      <option value="english-vocab">English (Vocabulary)</option>
+      <option value="math">Math</option>
+      <option value="science">Science</option>
+      <option value="history">History / Social Studies</option>
+      <option value="other">Other</option>
+    </select>
+  </div>
+
+  <div class="context-input">
+    <textarea id="contextInput" placeholder="Any extra info? (e.g. 'This is a grammar exercise about past tense' or 'Chapter 5 math problems')"></textarea>
+  </div>
+
+  <button class="btn btn-primary" id="checkBtn" disabled onclick="checkHomework()">✨ Check My Work</button>
+  <button class="btn btn-secondary" id="resetBtn" style="display:none" onclick="resetForm()">📷 Check Another</button>
+  
+  <div class="error-msg" id="errorMsg"></div>
+</div>
+
+<!-- Loading -->
+<div class="loading" id="loadingState">
+  <div class="spinner"></div>
+  <p>OBI is checking your work...</p>
+  <p style="font-size:0.75rem; margin-top:8px; color:#666">This usually takes 5-10 seconds</p>
+</div>
+
+<!-- Results -->
+<div class="card result-card" id="resultCard">
+  <div class="result-header">
+    <span style="font-size:1.3rem" id="resultEmoji"></span>
+    <span class="badge" id="resultBadge"></span>
+  </div>
+  <div id="feedbackContent"></div>
+  <div class="encouragement" id="encouragement"></div>
+</div>
+
+<!-- API Key (hidden by default, shown if needed) -->
+<div class="card api-setup" id="apiSetup">
+  <label style="color:var(--text-secondary); font-size:0.85rem; display:block; margin-bottom:8px;">🔑 Gemini API Key</label>
+  <input type="password" id="apiKeyInput" placeholder="Paste your Gemini API key here">
+  <div class="note">Free at <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--soul-purple)">aistudio.google.com/apikey</a> — your key stays on your device only.</div>
+  <button class="btn btn-primary" style="margin-top:12px" onclick="saveApiKey()">Save Key</button>
+</div>
+
+<div class="footer">
+  Natural English Training — OBI Homework Checker v2.0<br>
+  Vision AI · OCR · Your photos never leave the API call
+</div>
+
+<script src="lib/tesseract.min.js"></script>
+<script>
+// ============================================================
+// OBI HOMEWORK CHECKER — Natural English Training v2.0
+// Mouse→Tiger feedback: encouraging, never shaming
+// Camera capture + Tesseract OCR + Gemini Vision AI
+// ============================================================
+
+const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
+const BACKEND_URL = 'https://naturalenglishtraining.net/api/chat';
+
+let selectedFile = null;
+let selectedBase64 = null;
+let extractedText = '';
+let cameraStream = null;
+let currentMode = 'upload';
+
+// ---- Mode Toggle ----
+function setMode(mode) {
+  currentMode = mode;
+  const uploadSection = document.getElementById('uploadSection');
+  const cameraSection = document.getElementById('cameraSection');
+  const modeUploadBtn = document.getElementById('modeUploadBtn');
+  const modeCameraBtn = document.getElementById('modeCameraBtn');
+
+  if (mode === 'camera') {
+    uploadSection.style.display = 'none';
+    cameraSection.style.display = 'block';
+    modeUploadBtn.classList.remove('active');
+    modeCameraBtn.classList.add('active');
+    startCamera();
+  } else {
+    cameraSection.style.display = 'none';
+    uploadSection.style.display = 'block';
+    modeUploadBtn.classList.add('active');
+    modeCameraBtn.classList.remove('active');
+    stopCamera();
+  }
+}
+
+// ---- Camera ----
+async function startCamera() {
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    });
+    const video = document.getElementById('cameraVideo');
+    video.srcObject = cameraStream;
+  } catch (err) {
+    showError('Camera access denied. Please allow camera permissions and try again.');
+    setMode('upload');
+  }
+}
+
+function stopCamera() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(t => t.stop());
+    cameraStream = null;
+  }
+  const video = document.getElementById('cameraVideo');
+  video.srcObject = null;
+}
+
+function capturePhoto() {
+  const video = document.getElementById('cameraVideo');
+  const canvas = document.getElementById('captureCanvas');
+  if (!video.videoWidth) {
+    showError('Camera not ready yet. Please wait a moment.');
+    return;
+  }
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+
+  canvas.toBlob(async (blob) => {
+    const file = new File([blob], 'homework-capture.jpg', { type: 'image/jpeg' });
+    await handleImageFile(file);
+    stopCamera();
+    setMode('upload');
+    document.getElementById('cameraSection').style.display = 'none';
+  }, 'image/jpeg', 0.9);
+}
+
+// ---- File Handling ----
+document.getElementById('fileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (file) handleImageFile(file);
+});
+
+async function handleImageFile(file) {
+  if (!file.type.startsWith('image/')) {
+    showError('Please select an image file (photo of your homework)');
+    return;
+  }
+  if (file.size > 20 * 1024 * 1024) {
+    showError('Image is too large. Please take a clearer, smaller photo.');
+    return;
+  }
+  selectedFile = file;
+  extractedText = '';
+
+  const reader = new FileReader();
+  reader.onload = async function(ev) {
+    const base64Full = ev.target.result;
+    selectedBase64 = base64Full.split(',')[1];
+    document.getElementById('previewImage').src = base64Full;
+    document.getElementById('fileName').textContent = file.name;
+    document.getElementById('previewContainer').style.display = 'block';
+    document.getElementById('checkBtn').disabled = false;
+    hideError();
+
+    // Run Tesseract OCR in background if available
+    runTesseractOCR(base64Full);
+  };
+  reader.readAsDataURL(file);
+}
+
+// ---- Tesseract OCR ----
+async function runTesseractOCR(imageDataUrl) {
+  if (typeof Tesseract === 'undefined') return;
+  const ocrStatus = document.getElementById('ocrStatus');
+  const ocrPreview = document.getElementById('ocrTextPreview');
+
+  try {
+    ocrStatus.style.display = 'block';
+    const result = await Tesseract.recognize(imageDataUrl, 'eng', {
+      workerPath: chrome.runtime.getURL('lib/worker.min.js'),
+      logger: (m) => {
+        if (m.status === 'recognizing text') {
+          ocrStatus.textContent = `🔍 Reading text: ${Math.round(m.progress * 100)}%`;
+        }
+      },
+    });
+    extractedText = result.data.text.trim();
+    ocrStatus.style.display = 'none';
+
+    if (extractedText.length > 10) {
+      ocrPreview.textContent = `📝 Text found:\n${extractedText.slice(0, 200)}${extractedText.length > 200 ? '...' : ''}`;
+      ocrPreview.style.display = 'block';
+    }
+  } catch (e) {
+    ocrStatus.style.display = 'none';
+    console.warn('[OBI] Tesseract OCR failed:', e);
+  }
+}
+
+// ---- Drag & Drop ----
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => { uploadZone.classList.remove('drag-over'); });
+uploadZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) handleImageFile(file);
+});
+
+// ---- API Key Management ----
+function getApiKey() {
+  return localStorage.getItem('obi_gemini_key') || '';
+}
+
+function saveApiKey() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (!key) { showError('Please enter a valid API key'); return; }
+  localStorage.setItem('obi_gemini_key', key);
+  document.getElementById('apiSetup').style.display = 'none';
+  showError('');
+  hideError();
+  // Retry if we had a pending check
+  if (selectedBase64) checkHomework();
+}
+
+// ---- Main Check Function ----
+async function checkHomework() {
+  if (!selectedBase64) {
+    showError('Please take a photo of your homework first');
+    return;
+  }
+
+  const subject = document.getElementById('subjectSelect').value;
+  const context = document.getElementById('contextInput').value.trim();
+  const subjectLabel = document.getElementById('subjectSelect').selectedOptions[0].text;
+
+  // Show loading
+  document.getElementById('setupCard').style.display = 'none';
+  document.getElementById('resultCard').style.display = 'none';
+  document.getElementById('loadingState').style.display = 'block';
+  hideError();
+
+  try {
+    // Path 1: Gemini Vision API (best quality — multimodal image understanding)
+    const apiKey = getApiKey();
+    if (apiKey) {
+      const result = await checkWithGeminiVision(apiKey, subjectLabel, context);
+      displayResult(result);
+      return;
+    }
+
+    // Path 2: Extract text with Tesseract OCR, then send to OBI backend
+    if (extractedText && extractedText.length > 10) {
+      const result = await checkWithBackend(subjectLabel, context, extractedText);
+      displayResult(result);
+      return;
+    }
+
+    // Path 3: No API key, no extracted text — ask for API key or wait for OCR
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('setupCard').style.display = 'block';
+    if (typeof Tesseract !== 'undefined') {
+      showError('Still reading your homework... please wait a moment, then try again!');
+    } else {
+      document.getElementById('apiSetup').style.display = 'block';
+      showError('For best results, add a free Gemini API key below. Get one in 30 seconds!');
+    }
+  } catch (err) {
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('setupCard').style.display = 'block';
+    showError(err.message);
+  }
+}
+
+async function checkWithGeminiVision(apiKey, subjectLabel, context) {
+  const prompt = buildPrompt(subjectLabel, context);
+  const response = await fetch(`${GEMINI_ENDPOINT}?key=${apiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{
+        parts: [
+          { text: prompt },
+          { inline_data: { mime_type: selectedFile.type || 'image/jpeg', data: selectedBase64 } }
+        ]
+      }],
+      generationConfig: { temperature: 0.4, maxOutputTokens: 2048, responseMimeType: 'application/json' }
+    })
+  });
+
+  if (!response.ok) {
+    const errData = await response.json().catch(() => ({}));
+    if (response.status === 400 && JSON.stringify(errData).includes('API_KEY')) {
+      localStorage.removeItem('obi_gemini_key');
+      document.getElementById('apiSetup').style.display = 'block';
+      throw new Error('API key is invalid. Please enter a new one below.');
+    }
+    throw new Error(`API error (${response.status}). Please try again.`);
+  }
+
+  const data = await response.json();
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error('No response from AI. Please try again.');
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { level: 'good', summary: text, strengths: [], improvements: [], encouragement: 'Keep going! Every step forward counts. 🐯' };
+  }
+}
+
+async function checkWithBackend(subjectLabel, context, ocrText) {
+  const message = `Please check this ${subjectLabel} homework. Here is the text extracted from the student's photo:\n\n${ocrText}\n\n${context ? 'Student note: ' + context : ''}\n\nRespond with encouraging feedback following the Mouse→Tiger approach. Never say "wrong" — use "let's calibrate" or "here's a tip". Find at least one strength.`;
+
+  const response = await fetch(BACKEND_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message, language: 'en' }),
+  });
+
+  if (!response.ok) throw new Error(`Server error (${response.status}). Please try again.`);
+
+  const data = await response.json();
+  const reply = data.reply || 'I couldn\'t check your homework right now. Please try again!';
+
+  return {
+    level: 'good',
+    summary: reply,
+    strengths: ['You submitted your homework — that\'s the first step to getting better! 🐭'],
+    improvements: [],
+    corrections: [],
+    encouragement: 'Every attempt brings you closer to Tiger level! 🐯',
+  };
+}
+
+function buildPrompt(subject, context) {
+  return `You are OBI, a friendly and encouraging homework checker for Natural English Training. 
+You follow the Mouse→Tiger teaching philosophy: build confidence through permission, never shame.
+
+A student has submitted a photo of their ${subject} homework.
+${context ? 'Additional context from the student: ' + context : ''}
+
+Analyze the homework in the photo and respond in JSON with this exact structure:
+{
+  "level": "great" | "good" | "try-again",
+  "summary": "One sentence overview of how they did",
+  "strengths": ["List of things done well — be specific and encouraging"],
+  "improvements": ["List of specific corrections or suggestions — explain WHY, not just WHAT"],
+  "corrections": ["If there are specific wrong answers, list the correction: 'Question X: You wrote Y, but the answer is Z because...'"],
+  "encouragement": "A warm, motivating closing message using Mouse→Tiger language (permission→confidence→competence→mastery)"
+}
+
+Rules:
+- Be SPECIFIC — reference actual content from the photo
+- Never say "wrong" or "incorrect" — say "let's look at this differently" or "here's a tip"
+- Always find at least ONE strength, even in poor work
+- If the image is unclear, say so gently and ask for a clearer photo
+- If it's English homework, check grammar, spelling, vocabulary, and sentence structure
+- Use simple English the student can understand
+- Be warm but honest — real feedback helps more than empty praise`;
+}
+
+function displayResult(result) {
+  document.getElementById('loadingState').style.display = 'none';
+  document.getElementById('resultCard').style.display = 'block';
+
+  // Badge
+  const badge = document.getElementById('resultBadge');
+  const emoji = document.getElementById('resultEmoji');
+  if (result.level === 'great') {
+    badge.className = 'badge badge-great';
+    badge.textContent = '🐯 Tiger Level!';
+    emoji.textContent = '🌟';
+  } else if (result.level === 'good') {
+    badge.className = 'badge badge-good';
+    badge.textContent = '🐱 Growing Strong!';
+    emoji.textContent = '✨';
+  } else {
+    badge.className = 'badge badge-try';
+    badge.textContent = '🐭 Keep Climbing!';
+    emoji.textContent = '💪';
+  }
+
+  // Build feedback HTML
+  let html = '';
+  
+  if (result.summary) {
+    html += `<div class="feedback-section"><h3>📋 Overview</h3><p>${escapeHtml(result.summary)}</p></div>`;
+  }
+  
+  if (result.strengths && result.strengths.length > 0) {
+    html += `<div class="feedback-section"><h3>✅ What You Did Well</h3><ul>${result.strengths.map(s => `<li>${escapeHtml(s)}</li>`).join('')}</ul></div>`;
+  }
+  
+  if (result.corrections && result.corrections.length > 0) {
+    html += `<div class="feedback-section"><h3>📝 Let's Fix These</h3><ul>${result.corrections.map(c => `<li>${escapeHtml(c)}</li>`).join('')}</ul></div>`;
+  }
+  
+  if (result.improvements && result.improvements.length > 0) {
+    html += `<div class="feedback-section"><h3>🚀 Level Up Tips</h3><ul>${result.improvements.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul></div>`;
+  }
+
+  document.getElementById('feedbackContent').innerHTML = html;
+  document.getElementById('encouragement').textContent = result.encouragement || 'Every step forward makes you stronger! 🐯';
+  
+  // Show reset button
+  document.getElementById('resetBtn').style.display = 'block';
+  document.getElementById('setupCard').style.display = 'block';
+  document.getElementById('checkBtn').style.display = 'none';
+  document.getElementById('uploadZone').style.display = 'none';
+}
+
+function resetForm() {
+  selectedFile = null;
+  selectedBase64 = null;
+  extractedText = '';
+  document.getElementById('fileInput').value = '';
+  document.getElementById('previewContainer').style.display = 'none';
+  document.getElementById('ocrTextPreview').style.display = 'none';
+  document.getElementById('checkBtn').disabled = true;
+  document.getElementById('checkBtn').style.display = 'block';
+  document.getElementById('resetBtn').style.display = 'none';
+  document.getElementById('resultCard').style.display = 'none';
+  document.getElementById('uploadZone').style.display = 'block';
+  document.getElementById('contextInput').value = '';
+  stopCamera();
+  setMode('upload');
+  hideError();
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = msg;
+  el.style.display = msg ? 'block' : 'none';
+}
+
+function hideError() {
+  document.getElementById('errorMsg').style.display = 'none';
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ---- Init ----
+// Show API setup only if no key stored AND Tesseract is unavailable
+if (getApiKey()) {
+  document.getElementById('apiSetup').style.display = 'none';
+} else if (typeof Tesseract !== 'undefined') {
+  // Tesseract available — OCR path works without API key
+  document.getElementById('apiSetup').style.display = 'none';
+} else {
+  document.getElementById('apiSetup').style.display = 'block';
+}
+</script>
+</body>
+</html>
